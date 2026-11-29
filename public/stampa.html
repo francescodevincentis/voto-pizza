@@ -21,19 +21,23 @@
   .tag.judge .num { font-size: 22pt; color: var(--ink); }
   .tag .warn { font-size: 8pt; color: var(--accent); font-weight: 700; margin-top: 2mm; }
   h2.section { margin: 30px 0 14px; }
-  /* Etichette per stampante a rotolo: 55 × 85 mm, una per etichetta. */
+  /* Etichette per stampante a rotolo: 55 × 85 mm, una per etichetta.
+     Contenuto largo al massimo ~45 mm e centrato (le termiche stampano meno della larghezza del rotolo),
+     tutto nero e in grassetto perché il grigio sulla carta termica esce sbiadito. */
   .labels .sheet { display: flex; flex-wrap: wrap; gap: 5mm; }
-  .labels .tag { width: 55mm; height: 85mm; box-sizing: border-box; padding: 3mm 2.5mm; border-width: 1px; border-radius: 2mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; }
-  .labels .tag .ev { font-size: 5.5pt; letter-spacing: .04em; line-height: 1.15; }
-  .labels .tag .num { font-size: 30pt; margin: 0.5mm 0; }
-  .labels .tag .who { font-size: 9pt; margin-bottom: 1mm; line-height: 1.1; overflow-wrap: anywhere; }
+  .labels .tag { width: 55mm; height: 85mm; box-sizing: border-box; padding: 3mm 5mm; border-width: 1px; border-radius: 2mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; color: #000; }
+  .labels .tag > * { width: 100%; max-width: 45mm; }
+  .labels .tag .ev { font-size: 7pt; font-weight: 700; color: #000; letter-spacing: .02em; line-height: 1.15; }
+  .labels .tag .num { font-size: 30pt; margin: 0.5mm 0; color: #000; }
+  .labels .tag .who { font-size: 10pt; margin-bottom: 1mm; line-height: 1.1; overflow-wrap: anywhere; }
   .labels .tag .cats { gap: 1mm; margin-bottom: 1mm; }
-  .labels .tag .cats span { font-size: 6.5pt; padding: 0.3mm 1.6mm; border-width: 1px; }
-  .labels .tag .qr svg { width: 38mm; height: 38mm; display: block; }
-  .labels .tag .hint { font-size: 5.5pt; margin-top: 0.5mm; line-height: 1.15; }
-  .labels .tag.judge .num { font-size: 12pt; line-height: 1.1; overflow-wrap: anywhere; }
-  .labels .tag .name { font-size: 7pt; margin-bottom: 1mm; }
-  .labels .tag .warn { font-size: 5.5pt; margin-top: 0.5mm; }
+  .labels .tag .cats span { font-size: 8pt; padding: 0.3mm 1.6mm; border: 1.2px solid #000; color: #000; }
+  .labels .tag .qr svg { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+  .labels .tag .hint { font-size: 7pt; font-weight: 700; color: #000; margin-top: 0.5mm; line-height: 1.15; }
+  .labels .tag.judge .num { font-size: 13pt; line-height: 1.1; overflow-wrap: anywhere; }
+  .labels .tag .name { font-size: 9pt; font-weight: 700; margin-bottom: 1mm; }
+  .labels .tag .warn { font-size: 7pt; color: #000; margin-top: 0.5mm; }
+  .labels .tag.judge { border-style: solid; }
   .fmt label { margin-right: 14px; }
   @media print {
     .noprint { display: none !important; }
@@ -78,10 +82,10 @@ function qr(text) {
 function setFmt(f) {
   document.body.classList.toggle('labels', f === 'labels');
   document.getElementById('pageStyle').textContent = f === 'labels'
-    ? '@media print { @page { size: 55mm 85mm; margin: 0; } .labels .sheet { display: block; } .labels .tag { break-after: page; border: none; border-radius: 0; margin: 0; } .labels h2.section { display: none; } }'
+    ? '@media print { @page { size: 55mm 85mm; margin: 0; } .labels .sheet { display: block; } .labels .tag, .labels .tag.judge { break-after: page; border: none; border-radius: 0; margin: 0; } .labels h2.section { display: none; } }'
     : '@page { size: A4; margin: 12mm; }';
   document.getElementById('fmtHint').textContent = f === 'labels'
-    ? 'Nella finestra di stampa scegli la stampante di etichette, formato carta 55 × 85 mm (o "personalizzato"), margini nessuno, scala 100%.'
+    ? 'Stampa da Google Chrome: Destinazione = stampante di etichette, Formato carta = 55 × 85 mm (crealo da "Gestisci dimensioni personalizzate" se non c\'è), Margini = Nessuno, Scala = 100%, togli "Intestazioni e piè di pagina".'
     : 'Due badge per riga su fogli A4.';
   try { localStorage.setItem('stampaFmt', f); } catch (e) {}
 }
