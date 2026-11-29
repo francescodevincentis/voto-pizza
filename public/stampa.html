@@ -25,20 +25,21 @@
      Contenuto largo al massimo ~45 mm e centrato (le termiche stampano meno della larghezza del rotolo),
      tutto nero e in grassetto perché il grigio sulla carta termica esce sbiadito. */
   .labels .sheet { display: flex; flex-wrap: wrap; gap: 5mm; }
-  .labels .tag { width: 55mm; height: 85mm; box-sizing: border-box; padding: 3mm 5mm; border-width: 1px; border-radius: 2mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; color: #000; }
-  .labels .tag > * { width: 100%; max-width: 45mm; }
+  .labels .tag { width: 55mm; height: var(--lh, 85mm); box-sizing: border-box; padding: 3mm var(--pr, 5mm) 3mm var(--pl, 5mm); border-width: 1px; border-radius: 2mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; color: #000; }
+  .labels .tag > * { width: 100%; }
   .labels .tag .ev { font-size: 7pt; font-weight: 700; color: #000; letter-spacing: .02em; line-height: 1.15; }
   .labels .tag .num { font-size: 30pt; margin: 0.5mm 0; color: #000; }
   .labels .tag .who { font-size: 10pt; margin-bottom: 1mm; line-height: 1.1; overflow-wrap: anywhere; }
   .labels .tag .cats { gap: 1mm; margin-bottom: 1mm; }
   .labels .tag .cats span { font-size: 8pt; padding: 0.3mm 1.6mm; border: 1.2px solid #000; color: #000; }
-  .labels .tag .qr svg { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+  .labels .tag .qr svg { width: var(--qr, 34mm); height: var(--qr, 34mm); display: block; margin: 0 auto; }
   .labels .tag .hint { font-size: 7pt; font-weight: 700; color: #000; margin-top: 0.5mm; line-height: 1.15; }
   .labels .tag.judge .num { font-size: 13pt; line-height: 1.1; overflow-wrap: anywhere; }
   .labels .tag .name { font-size: 9pt; font-weight: 700; margin-bottom: 1mm; }
   .labels .tag .warn { font-size: 7pt; color: #000; margin-top: 0.5mm; }
   .labels .tag.judge { border-style: solid; }
   .fmt label { margin-right: 14px; }
+  @media print { body.one .tag:not(.pick), body.one h2.section { display: none !important; } }
   @media print {
     .noprint { display: none !important; }
     body { background: #fff; }
@@ -65,6 +66,13 @@
       <label><input type="radio" name="fmt" value="labels" checked> Etichette 5,5 × 8,5 cm (stampante a rotolo)</label>
       <label><input type="radio" name="fmt" value="a4"> Fogli A4</label>
     </div>
+    <div class="row small" id="labAdj" style="margin-top:8px;gap:14px">
+      <label>Margine sinistro <input type="number" id="adjL" min="0" max="40" step="1" style="width:60px"> mm</label>
+      <label>Larghezza stampata <input type="number" id="adjW" min="20" max="55" step="1" style="width:60px"> mm</label>
+      <label>Altezza etichetta <input type="number" id="adjH" min="40" max="200" step="1" style="width:60px"> mm</label>
+      <button type="button" class="ghost small" id="adjReset">Valori iniziali</button>
+      <button type="button" class="small" id="printOne">Stampa 1 etichetta di prova</button>
+    </div>
     <p class="muted small" id="fmtHint" style="margin:6px 0 0"></p>
   </div>
   <style id="pageStyle"></style>
@@ -79,13 +87,28 @@ function qr(text) {
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 // Formato di stampa: etichette 55 × 85 mm (una per etichetta) oppure fogli A4.
+// Regolazioni per la stampante di etichette (salvate su questo computer):
+// la termica stampa solo una parte del rotolo e sposta tutto a destra, quindi il contenuto si allinea a sinistra.
+const ADJ0 = { l: 0, w: 40, h: 85 };
+let adj = { ...ADJ0 };
+try { adj = { ...ADJ0, ...JSON.parse(localStorage.getItem('stampaAdj') || '{}') }; } catch (e) {}
+function applyAdj() {
+  const l = Math.max(0, Math.min(40, Number(adj.l) || 0)), w = Math.max(20, Math.min(55 - l, Number(adj.w) || ADJ0.w)), h = Math.max(40, Number(adj.h) || ADJ0.h);
+  const st = document.body.style;
+  st.setProperty('--pl', l + 'mm'); st.setProperty('--pr', (55 - l - w) + 'mm'); st.setProperty('--lh', h + 'mm'); st.setProperty('--qr', Math.min(34, w - 4) + 'mm');
+  document.getElementById('adjL').value = l; document.getElementById('adjW').value = w; document.getElementById('adjH').value = h;
+  try { localStorage.setItem('stampaAdj', JSON.stringify(adj)); } catch (e) {}
+  setFmt(document.body.classList.contains('labels') ? 'labels' : 'a4');
+}
 function setFmt(f) {
+  const H = Math.max(40, Number(adj.h) || ADJ0.h);
+  document.getElementById('labAdj').style.display = f === 'labels' ? '' : 'none';
   document.body.classList.toggle('labels', f === 'labels');
   document.getElementById('pageStyle').textContent = f === 'labels'
-    ? '@media print { @page { size: 55mm 85mm; margin: 0; } .labels .sheet { display: block; } .labels .tag, .labels .tag.judge { break-after: page; border: none; border-radius: 0; margin: 0; } .labels h2.section { display: none; } }'
+    ? '@media print { @page { size: 55mm ' + H + 'mm; margin: 0; } .labels .sheet { display: block; } .labels .tag, .labels .tag.judge { break-after: page; border: none; border-radius: 0; margin: 0; } .labels h2.section { display: none; } }'
     : '@page { size: A4; margin: 12mm; }';
   document.getElementById('fmtHint').textContent = f === 'labels'
-    ? 'Stampa da Google Chrome: Destinazione = stampante di etichette, Formato carta = 55 × 85 mm (crealo da "Gestisci dimensioni personalizzate" se non c\'è), Margini = Nessuno, Scala = 100%, togli "Intestazioni e piè di pagina".'
+    ? 'Stampa da Google Chrome: Destinazione = stampante di etichette, Formato carta = 55 mm × l\'altezza qui sopra (crealo da "Gestisci dimensioni personalizzate" se non c\'è), Margini = Nessuno, Scala = 100%, togli "Intestazioni e piè di pagina".'
     : 'Due badge per riga su fogli A4.';
   try { localStorage.setItem('stampaFmt', f); } catch (e) {}
 }
@@ -93,6 +116,17 @@ let fmt0 = 'labels';
 try { fmt0 = localStorage.getItem('stampaFmt') || 'labels'; } catch (e) {}
 document.querySelectorAll('input[name=fmt]').forEach((r) => { r.checked = r.value === fmt0; r.onchange = () => setFmt(r.value); });
 setFmt(fmt0);
+for (const [id, k] of [['adjL', 'l'], ['adjW', 'w'], ['adjH', 'h']]) document.getElementById(id).oninput = (e) => { adj[k] = e.target.value; applyAdj(); };
+document.getElementById('adjReset').onclick = () => { adj = { ...ADJ0 }; applyAdj(); };
+applyAdj();
+// Prova: stampa solo il primo badge giudice (o la prima pettorina).
+document.getElementById('printOne').onclick = () => {
+  const t = document.querySelector('.tag.judge') || document.querySelector('.tag');
+  if (!t) return;
+  t.classList.add('pick'); document.body.classList.add('one');
+  window.print();
+  setTimeout(() => { t.classList.remove('pick'); document.body.classList.remove('one'); }, 500);
+};
 (async () => {
   const r = await fetch('/api/admin/state');
   if (r.status === 401) { location.href = '/admin'; return; }
