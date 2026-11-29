@@ -304,8 +304,8 @@ function weightsFor(n) {
   return raw.map((x) => x / tot);
 }
 const WEIGHT_MULT = 5;
-// Giudici votanti per concorrente in ogni gara (Francesco, 28/11): 5 di gusto, 1 di forno.
-const MAX_JUDGES = { gusto: 5, forno: 1 };
+// Giudici votanti per concorrente in ogni gara (Francesco, 29/11): 4 di gusto, 1 di forno.
+const MAX_JUDGES = { gusto: 4, forno: 1 };
 function scoreOf(competitorId, catId) {
   const cat = catById(catId);
   const vs = state.votes.filter((v) => v.competitorId === competitorId && v.categoryId === catId);
