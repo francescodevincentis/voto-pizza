@@ -223,9 +223,12 @@ function addCompetitor(number, name, categoryIds, teamId = '') {
   return c;
 }
 
+// Numeri di pettorina da saltare (Francesco, 29/11: dopo il 92 si passa al 94).
+const SKIP_NUMBERS = [93];
+const nextFree = (n) => { while (SKIP_NUMBERS.includes(n)) n++; return n; };
 function nextNumber() {
   const max = state.competitors.reduce((a, c) => Math.max(a, parseInt(c.number, 10) || 0), 0);
-  return String(max + 1);
+  return String(nextFree(max + 1));
 }
 
 function addJudge(name, role, categoryIds) {
@@ -712,13 +715,15 @@ const server = http.createServer(async (req, res) => {
       if (m === 'POST' && p === '/api/admin/competitor/renumber') {
         // Numeri di pettorina in sequenza 1, 2, 3… nell'ordine attuale. Un concorrente = un numero, in tutte le sue gare.
         const sorted = [...state.competitors].sort((a, b) => (parseInt(a.number, 10) || 1e9) - (parseInt(b.number, 10) || 1e9) || String(a.number).localeCompare(String(b.number)));
-        sorted.forEach((c, i) => { c.number = String(i + 1); });
+        let n = 0;
+        sorted.forEach((c) => { n = nextFree(n + 1); c.number = String(n); });
         save();
         return send(res, 200, { ok: true });
       }
       if (m === 'POST' && p === '/api/admin/competitor') {
         // Il nome è facoltativo: l'abbinamento numero → nome può stare su un foglio Excel a parte.
         const number = String(body.number || '').trim() || nextNumber();
+        if (SKIP_NUMBERS.includes(parseInt(number, 10))) return send(res, 400, { error: `Il numero ${number} non si usa: passa al ${nextFree(parseInt(number, 10))}.` });
         const ex = state.competitors.find((c) => c.number === number);
         const teamId = String(body.teamId || '');
         if (ex && teamId && teamId !== ex.teamId) {
