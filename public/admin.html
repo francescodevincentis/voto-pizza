@@ -265,7 +265,11 @@ function render() {
       ${S.teamRanking && S.teamRanking.length ? `<h3 class="cat">👥 Classifica a squadre</h3>
       <div style="overflow-x:auto"><table><tr><th>Pos.</th><th>Team</th><th>Totale</th><th>Concorrenti (punti portati alla squadra)</th></tr>
       ${S.teamRanking.map((t) => `<tr><td><b>${t.position}°</b></td><td>${esc(t.name)}</td><td><b>${t.total}</b></td><td class="small">${t.members.map((m) => `#${esc(m.number)} ${esc(m.name)} <span class="muted">${esc(m.category || 'gara non scelta')}</span> (${m.total})`).join(' · ')}</td></tr>`).join('')}
-      </table></div><p class="muted small">Punteggio del team = somma dei punti che ogni concorrente prende nella sua gara per la squadra (una sola a testa) (escluse: ${esc(ev.teamExcluded.map(catName).filter(Boolean).join(', ') || 'nessuna')}).</p>` : ''}`;
+      </table></div><p class="muted small">Punteggio del team = somma dei punti che ogni concorrente prende nella sua gara per la squadra (una sola a testa) (escluse: ${esc(ev.teamExcluded.map(catName).filter(Boolean).join(', ') || 'nessuna')}).</p>` : ''}
+      ${S.triathlon && S.triathlon.length ? `<h3 class="cat">🏅 Triathlon</h3>
+      <div style="overflow-x:auto"><table><tr><th>Pos.</th><th>N°</th><th>Concorrente</th><th>Totale</th><th>Gare (in grassetto le 3 che contano)</th></tr>
+      ${S.triathlon.map((t) => `<tr><td><b>${t.position}°</b></td><td>#${esc(t.number)}</td><td>${esc(t.name)}</td><td><b>${t.total}</b></td><td class="small">${t.gare.map((g) => g.counted ? `<b>${esc(g.category)} ${g.total}</b>` : `<span class="muted">${esc(g.category)} ${g.total}</span>`).join(' · ')}</td></tr>`).join('')}
+      </table></div><p class="muted small">Triathlon = somma dei 3 migliori punteggi tra Contemporanea, Classica, Gourmet, In pala e Senza Glutine. Entra solo chi fa almeno 3 di queste gare.</p>` : ''}`;
   }
 
   // Bonus / malus

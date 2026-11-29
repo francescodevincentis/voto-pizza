@@ -415,6 +415,25 @@ function teamRanking() {
   return rows;
 }
 
+// Triathlon (Francesco, 29/11): per ogni concorrente iscritto ad almeno 3 di queste gare
+// si sommano i suoi 3 migliori totali. Con meno di 3 gare non entra nel Triathlon.
+const TRIATHLON_CATS = ['contemporanea', 'classica', 'gourmet', 'in-pala', 'senza-glutine'];
+function triathlonRanking() {
+  const totals = {};
+  for (const g of ranking()) for (const r of g.rows) totals[r.number + '|' + g.id] = r.total;
+  const rows = state.competitors.map((c) => {
+    const gare = c.categoryIds.filter((id) => TRIATHLON_CATS.includes(id) && catById(id))
+      .map((id) => ({ category: catById(id).name, total: r2(totals[c.number + '|' + id] || 0) }))
+      .sort((a, b) => b.total - a.total);
+    gare.forEach((g, i) => { g.counted = i < 3; });
+    return { number: c.number, name: c.name, gare, total: r2(gare.slice(0, 3).reduce((a, g) => a + g.total, 0)) };
+  }).filter((r) => r.gare.length >= 3);
+  rows.sort((a, b) => b.total - a.total);
+  let pos = 0, prev = null;
+  rows.forEach((r, i) => { if (r.total !== prev) pos = i + 1; r.position = pos; prev = r.total; });
+  return rows;
+}
+
 // Il bonus/malus conta nel totale ma non si mostra mai: niente colonna bonus né subtotali gusto/forno
 // (da cui si potrebbe ricavare per differenza).
 function publicRanking() {
@@ -533,7 +552,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (m === 'GET' && p === '/api/results') {
       if (state.event.status !== 'revealed') return send(res, 403, { error: 'Classifica non ancora rivelata', eventStatus: state.event.status });
-      return send(res, 200, { name: state.event.name, categories: publicRanking(), teams: teamRanking() });
+      return send(res, 200, { name: state.event.name, categories: publicRanking(), teams: teamRanking(), triathlon: triathlonRanking() });
     }
 
     // --- API giudice ---
@@ -675,6 +694,7 @@ const server = http.createServer(async (req, res) => {
           expectedVotes,
           ranking: ev.status === 'revealed' ? publicRanking() : null,
           teamRanking: ev.status === 'revealed' ? teamRanking() : null,
+          triathlon: ev.status === 'revealed' ? triathlonRanking() : null,
         });
       }
       if (m === 'POST' && p === '/api/admin/settings') {
@@ -954,6 +974,11 @@ const server = http.createServer(async (req, res) => {
         if (tr.length) {
           lines.push([], ['CLASSIFICA A SQUADRE'], ['Posizione', 'Team', 'Totale', 'Concorrenti (gara per la squadra, punti)']);
           for (const t of tr) lines.push([t.position, t.name, t.total, t.members.map((x) => `#${x.number}${x.name ? ' ' + x.name : ''} (${x.category || 'gara non scelta'}, ${x.total})`).join(', ')]);
+        }
+        const tri = triathlonRanking();
+        if (tri.length) {
+          lines.push([], ['TRIATHLON (3 migliori punteggi tra Contemporanea, Classica, Gourmet, In pala, Senza Glutine)'], ['Posizione', 'Numero', 'Concorrente', 'Totale', 'Gare (punti; * = contata)']);
+          for (const t of tri) lines.push([t.position, t.number, t.name, t.total, t.gare.map((g) => `${g.category} ${g.total}${g.counted ? '*' : ''}`).join(', ')]);
         }
         const csv = lines.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\n');
         return send(res, 200, '﻿' + csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="classifica.csv"' });
