@@ -19,7 +19,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 //   forno -5: Voce | ...                   -> solo penalità: rispettata 0, non rispettata −5
 const STANDARD = 'gusto: Gusto | Cottura | Presentazione\nforno: Etica professionale | Pulizia';
 const DEFAULT_RULES = [
-  ...['Classica', 'Gourmet', 'Contemporanea', 'Chef', 'Senza Glutine', 'In pala', 'Amatoriale', 'Genio e follia']
+  ...['Classica', 'Gourmet', 'Contemporanea', 'Chef', 'Senza Glutine', 'In pala', 'Amatoriale', 'Genio e follia', 'Alberghiera']
     .map((n) => `# ${n}\n${STANDARD}`),
   `# Napoletana
 forno ±10: Impasto | Divisa | Pomodoro 60/80 gr | Mozzarella 80/100 gr
@@ -176,6 +176,14 @@ else if (state.event.teamExcluded.join() === 'chef,genio-e-follia,napoletana') s
 if (typeof state.event.rules === 'string' && !state.event.napoletana10) {
   state.event.rules = state.event.rules.split(/\n(?=#)/).map((b) => (/^#\s*Napoletana\s*$/im.test(b.split('\n')[0]) ? b.replace(/^forno\s*(±|\+\/?-)\s*5\s*:/gim, 'forno ±10:') : b)).join('\n');
   state.event.napoletana10 = true;
+  state.event.categories = parseRules(state.event.rules).categories;
+  save();
+}
+// 01/12: nuova categoria Alberghiera (standard: gusto Gusto/Cottura/Presentazione, forno Etica professionale/Pulizia).
+// Si aggiunge in fondo, così le categorie e i voti esistenti non cambiano. Una volta sola.
+if (typeof state.event.rules === 'string' && !state.event.alberghiera) {
+  if (!/^#\s*Alberghiera\s*$/im.test(state.event.rules)) state.event.rules = state.event.rules.replace(/\s*$/, '') + `\n\n# Alberghiera\n${STANDARD}`;
+  state.event.alberghiera = true;
   state.event.categories = parseRules(state.event.rules).categories;
   save();
 }
